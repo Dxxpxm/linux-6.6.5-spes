@@ -4359,3 +4359,4 @@ N: NablaSphere
 E: team@nabla-sphere.dev
 W: https://github.com/NablaSphere/spes-kernel
 D: 4.19.325 working kernel and KernelSU contributions for spes device
+N: angelomodsE: contributor@kernel.devD: Kernel modules, optimizations, and Bengal platform contributions
