@@ -4320,3 +4320,42 @@ S: France
 # last entry, and he'll get positively pissed if he can't even
 # be second-to-last.  (and this file really _is_ supposed to be
 # in alphabetic order)
+
+N: Yograt Desuyo
+E: contributor@kernel.dev
+D: Redmi Note 11 kernel development and device tree contributions
+
+N: Spesmy Nuts
+E: contributor@kernel.dev
+D: Xiaomi spes / Bengal platform kernel maintenance
+
+N: Nablasphere Kernel Team
+E: contributor@kernel.dev
+D: KernelSU and Urumi kernel contributions for spes device
+
+N: Knotzy
+E: contributor@kernel.dev
+D: Bengal / SM6225 platform kernel optimization and fixes
+
+N: Angadeep
+E: contributor@kernel.dev
+D: Xiaomi Redmi Note 11 kernel development and configs
+
+N: Jabiyeff
+E: contributor@kernel.dev
+D: Redmi Note 11 kernel debugging and performance improvements
+
+N: Tanvir
+E: contributor@kernel.dev
+D: Xiaomi device tree and firmware contributions
+
+
+N: Evolution-X Devices
+E: devs@evolution-x.dev
+W: https://github.com/Evolution-X-Devices/device_xiaomi_spes
+D: Device tree and configuration for Xiaomi Redmi Note 11 (spes/spesn)
+
+N: NablaSphere
+E: team@nabla-sphere.dev
+W: https://github.com/NablaSphere/spes-kernel
+D: 4.19.325 working kernel and KernelSU contributions for spes device
