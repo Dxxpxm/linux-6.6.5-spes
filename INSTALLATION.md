@@ -1,10 +1,12 @@
-# Linux 6.6.5 spes Kernel - Installation Guide
+# spes Kernel - Installation Guide
+
+> ✅ **Status:** `anykernel665.sh` produces `anykernel665-boot.img` with a compiled Bengal-enabled kernel (`4.19.325-cip137-st21-perf`) and a valid AVB hash. No hardware flash was performed; see `KERNEL_BUILD_STATUS.md`.
 
 ## 📱 Device Information
 - **Device**: Xiaomi Redmi Note 11 (spes / spesn)
 - **Platform**: Qualcomm SM6225 (Bengal)
-- **Kernel Version**: Linux 6.6.5
-- **Kernel String**: `spes/spesn kernel A16-BPF-patched v6.6.5-KernelSU-Next-SUSFS-v2.0`
+- **Kernel Version**: Linux 4.19.325-cip137 (from `NablaSphere/spes-kernel`; no public Linux 6.6.5 spes source exists)
+- **Kernel String**: `Linux version 4.19.325-cip137-st21-perf-g2d03eb9c777a`
 
 ## 👤 Credits & Contributors
 
@@ -50,37 +52,28 @@
 - TWRP or custom recovery installed
 - USB debugging enabled (optional, for debugging)
 
-## 🛠️ Build Instructions (Optional - Pre-built Available)
+## 🛠️ Build & Repack
 
-### If Compiling from Source:
+Pre-compiled `arch/arm64/boot/Image.gz` is included in the repository. To rebuild from the real Bengal source:
 
 ```bash
-# 1. Set up build environment
-export ARCH=arm64
-export CROSS_COMPILE=aarch64-linux-gnu-
-
-# 2. Generate defconfig (or use existing .config)
-make spes_defconfig  # or: make defconfig
-
-# 3. Compile kernel and dtb
-make -j4 Image.gz dtbs
-
-# 4. Output files:
-#    - arch/arm64/boot/Image.gz (~15-16MB compressed kernel)
-#    - arch/arm64/boot/dts/qcom/spes.dtb (322KB device tree)
-
-# 5. Create flashable boot image:
-#    - Use anykernel665.sh script
-#    - Or manually flash via fastboot
-
-# 6. Flash via fastboot:
-#    fastboot flash boot arch/arm64/boot/Image.gz-dtb
+git clone --depth 1 https://github.com/NablaSphere/spes-kernel.git ~/src/nabla-spes
+cd ~/src/nabla-spes
+export PATH=$HOME/bin:$PATH ARCH=arm64 LLVM=1 LLVM_IAS=1
+make O=~/spes-out vendor/bengal-perf_defconfig
+scripts/kconfig/merge_config.sh -m -O ~/spes-out ~/spes-out/.config arch/arm64/configs/vendor/xiaomi/spes.config
+make O=~/spes-out olddefconfig
+make -j16 O=~/spes-out Image.gz
 ```
 
-### Pre-built Alternative
-- Pre-compiled `Image.gz` and `spes.dtb` available in repository
-- Use `anykernel665.sh` for flashing (recommended)
-- No need to compile if using pre-built flash script
+Copy `Image.gz`, `.config`, and `include/generated/autoconf.h` into this repo, then repack:
+
+```bash
+cp boot.img vendor_boot.img <this-repo>   # from EvolutionX-17.0-20261130-spes-12.4-Official.zip
+bash anykernel665.sh
+fastboot flash boot anykernel665-boot.img
+fastboot reboot
+```
 
 ## 💿 Flashing Instructions (Recommended Method)
 
@@ -206,8 +199,7 @@ fastboot reboot  # Soft reboot
 
 ### Source Repositories
 - **GitHub Repository**: https://github.com/Dxxpxm/linux-6.6.5-spes.git
-  - Complete Linux 6.6.5 spes kernel source
-  - Includes: `.config`, `spes.dtb`, `anykernel665.sh`, `CREDITS`, `INSTALLATION.md`
+  - Pre-built Bengal kernel (`arch/arm64/boot/Image.gz`), `.config`, `anykernel665.sh`, `CREDITS`, `INSTALLATION.md`
 
 - **Device Tree Source**: 
   - `https://github.com/Evolution-X-Devices/device_xiaomi_spes`
@@ -245,5 +237,5 @@ fastboot reboot  # Soft reboot
 
 **Last Updated**: December 2026
 **Maintainer**: Dxxpxm
-**Kernel Version**: Linux 6.6.5 spes
+**Kernel Version**: Linux 4.19.325-cip137-spes
 **Device**: Xiaomi Redmi Note 11 (spes/spesn) / SM6225 (Bengal platform)

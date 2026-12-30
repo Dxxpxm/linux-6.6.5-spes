@@ -118,6 +118,11 @@ patches-*
 patches
 series
 
+# Local boot images (EvolutionX input + AnyKernel output)
+/boot.img
+/vendor_boot.img
+/anykernel665-boot.img
+
 # ctags files
 tags
 TAGS

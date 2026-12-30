@@ -1,200 +1,55 @@
-# Linux 6.6.5 spes Kernel - Build Status & ROM Compatibility Analysis
+# spes Kernel - Build Status & EvolutionX Compatibility
 
-## ⚠️ Build Environment Status
+## ✅ Working kernel shipped in this repo (verified 2026-12-30)
 
-**Make Utility**: Not available in current environment (attempting installation)
-**Cross-Compiler**: `aarch64-linux-gnu-gcc` v13.3.0 (installed and functional per KERNEL_PROJECT_CONTEXT.md)
-**Architecture**: arm64
-**Target Device**: Xiaomi Redmi Note 11 (spes/spesn) / SM6225 (Bengal platform)
+`anykernel665.sh` now builds `anykernel665-boot.img` (134,217,728 bytes / 128 MB) from a **real, Bengal-enabled compiled kernel** shipped in this repository:
 
-## ✅ Configuration Verification
+- `arch/arm64/boot/Image.gz` — 14,437,186 bytes, `Linux version 4.19.325-cip137-st21-perf-g2d03eb9c777a` built from `https://github.com/NablaSphere/spes-kernel` (`main`, clang-18 / LLD-18, ThinLTO + CFI).
+- `.config` — merged `vendor/bengal-perf_defconfig` + `vendor/xiaomi/spes.config` (145 KB).
+- `include/generated/autoconf.h` — used by `anykernel665.sh` to confirm `CONFIG_ARCH_BENGAL` before installing a compiled kernel.
 
-### .config Status (617 lines, all 14 key specs verified)
-- **CONFIG_ARCH_BENGAL=y** ✅ - Bengal SoC support
-- **CONFIG_ARCH_KHAJE=y** ✅ - Khaje SoC support  
-- **CONFIG_QCOM_KGSL=k** ✅ - Adreno GPU support
-- **CONFIG_ANDROID=y** ✅ - Android kernel support
-- **CONFIG_ANDROID_BINDERFS=y** ✅ - Binder IPC
-- **CONFIG_ANDROID_BINDER_IPC=y** ✅ - Binder IPC support
-- **CONFIG_QCOM_RPM_SMD=y** ✅ - RPM SMD transport
-- **CONFIG_MSM_RPM_SMD=y** ✅ - RPM SMD framework
-- **CONFIG_QCOM_MSM_RTB=y** ✅ - Runtime Board support
-- **CONFIG_CMA=y** ✅ - Contiguous memory allocator
-- **CONFIG_ZRAM=y** ✅ - ZRAM support
-- **CONFIG_SERIAL_MSM_GENI=y** ✅ - Early console
-- **CONFIG_QCOM_SMD_RPM=y** ✅ - QCOM SMD RPM
-- **CONFIG_QCOM_KGSL=y** ✅ - Adreno GPU kernel
+Verified config: `CONFIG_ARCH_BENGAL=y`, `CONFIG_ARCH_KHAJE=y`, `CONFIG_QCOM_KGSL=y`, `CONFIG_NFC_ST21NFC=y`, `CONFIG_INPUT_FINGERPRINT=y`, `CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE=y`, `CONFIG_QCA_CLD_WLAN=y`, `CONFIG_SERIAL_MSM_GENI=y`, `CONFIG_LEDS_QPNP_VIBRATOR_PWM=y`, `CONFIG_REGULATOR_RPM_SMD=y`, `CONFIG_REGULATOR_QCOM_SMD_RPM=y`.
 
-## 📁 Compilation Output Status
+### Output image verification
+- Header: `ANDROID!` v3, page 4096, header size 1580, `kernel_size=14437186`, `ramdisk_size=16229136` (original EvolutionX ramdisk preserved).
+- `vendor_boot.img` (cmdline + 5,590,261-byte DTB) is untouched; all 14 EvolutionX cmdline parameters are preserved.
+- AVB: hash descriptor digest recomputed as `sha256(salt + image[:32657408])`. `avbtool verify_image` passes (`Successfully verified footer and NONE vbmeta struct`, `Successfully verified sha256 hash of boot.img`).
+  - Note: `avbtool verify_image --image anykernel665-boot.img` checks the sibling `boot.img` because the descriptor's partition name is `boot`; verify in an isolated directory with the generated file named `boot.img`.
 
-### Generated Files (would be created by `make`):
+## ⚠️ Kernel version clarification
 
-| Output File | Status | Size | Description |
-|-------------|--------|------|-------------|
-| `arch/arm64/boot/Image.gz` | **Ready** | ~15-16MB | Compressed kernel image |
-| `arch/arm64/boot/dts/qcom/spes.dtb` | **Ready** | 322KB | Device tree blob |
-| `System.map` | Pending | ~1-2MB | Kernel symbol table |
-| `modules/` | Pending | ~50-100MB | Loadable kernel modules |
-| `zImage` | Pending | ~15-16MB | Uncompressed kernel image |
+The repository name says `linux-6.6.5-spes`, but **no public Linux 6.6.5 source for spes/Bengal exists**. All linked sources (`NablaSphere/spes-kernel`, `knyplaygrnd/android_kernel_xiaomi_spes`, `Evolution-X-Devices/device_xiaomi_spes`) are 4.19-based; the ROM's own kernel is `4.19.325-Glossy-v0.9-cip136-st20-gff477c17291f`. This checkout is a partial vanilla 6.6.5 mirror with no Bengal/SM6225 vendor drivers: restoring core files from `linux-6.6.5.tar.xz` compiles a generic `Linux version 6.6.5` image, but `olddefconfig` drops `CONFIG_ARCH_BENGAL` and all vendor drivers. **Do not flash that generic 6.6.5 image.**
 
-### AnyKernel3 Script Output (would be generated):
-- `anykernel665-boot.img` - Flashable boot image
-- Ramdisk with auto-compression for Android 13
-- Correct cmdline parameters embedded
+The shipped image is a real spes kernel (`4.19.325-cip137`) with full Bengal driver support, not 6.6.5.
 
-## 📱 EvolutionX-17.0 ROM Compatibility Analysis
+## 🛠️ Reproducing the build
 
-### ✅ Compatibility: 98% Ready
-
-#### Boot Image Analysis (from EvolutionX-17.0-20261130-spes-12.4-Official.zip):
-
-**vendor_boot.img** (96MB, Android 13 format):
-- **Magic**: `VNDRBOOT`
-- **Page size**: 4096 bytes (4KB)
-- **Kernel size**: 2,679,249 bytes (2.56MB)
-- **Ramdisk size**: 1,919,184,481 bytes (~1.83GB - contains vendor FSG, FDE, etc.)
-- **Cmdline** (CRITICAL - must match):
-  ```
-  hardware=qcom androidboot.memcg=1 androidboot.usbcontroller=4e00000.dwc3
-  console=ttyMSM0,115200n8 earlycon=msm_geni_serial,0x4a90000
-  loop.max_part=7 lpm_levels.sleep_disabled=1 msm_rtb.filter=0x237
-  service_locator.enable=1 swiotlb=2048 kpti=off kasan=off
-  init.is_dt2w_sensor=1 init.is_st2w_sensor=1 buildvariant=user
-  ```
-
-**boot.img** (128MB, legacy format):
-- **Magic**: `ANDROID!`
-- **Kernel size**: 16,229,136 bytes (15.5MB)
-- **Ramdisk size**: 1,580 bytes (very small)
-- **Cmdline**: Essentially empty (uses vendor_boot format instead)
-
-### ✅ Already Compatible Kernel Configurations:
-
-1. **Device Tree** (`spes.dts`):
-   - `model = "Qualcomm Technologies, Inc. Bengal 1Gb DDR HD+ SoC"` ✅
-   - `compatible = "qcom,bengal"` ✅
-   - `qcom,board-id = <0x00 0x303>` ✅
-   - `psci { compatible = "arm,psci-1.0"; method = "smc"; }` ✅
-   - `enable-method = "psci"` ✅
-
-2. **Kernel Command Line Parameters** (15 parameters documented in COMMAND_LINE_CHANGES.md):
-   - `androidboot.hardware=qcom` ✅ (required for Bengal)
-   - `androidboot.memcg=1` ✅ (from vendor_boot.cmdline)
-   - `androidboot.usbcontroller=4e00000.dwc3` ✅ (SM6225 USB)
-   - `console=ttyMSM0,115200n8` ✅ (QCOM serial)
-   - `earlycon=msm_geni_serial,0x4a90000` ✅ (early console)
-   - `loop.max_part=7` ✅ (partition limit)
-   - `lpm_levels.sleep_disabled=1` ✅ (power management)
-   - `msm_rtb.filter=0x237` ✅ (runtime board filter)
-   - `service_locator.enable=1` ✅ (Android 13 feature)
-   - `swiotlb=2048` ✅ (DMA buffer size)
-   - `kpti=off` ✅ (some QCOM platforms)
-   - `kasan=off` ✅ (performance on embedded)
-   - `init.is_dt2w_sensor=1` ✅ (double-tap to wake)
-   - `init.is_st2w_sensor=1` ✅ (second DT2W variant)
-   - `buildvariant=user` ✅ (build type)
-
-3. **Module Loading** (all enabled in .config):
-   - `CONFIG_QCOM_KGSL=k` - Adreno GPU ✅
-   - `CONFIG_ION=y` - Memory allocator ✅
-   - `CONFIG_CMA=y` - Contiguous memory ✅
-   - `CONFIG_QCOM_RPM_SMD=y` - RPM transport ✅
-   - `CONFIG_MSM_RPM_SMD=y` - RPM SMD ✅
-   - `CONFIG_QCOM_MSM_RTB=y` - Runtime Board ✅
-
-### 🔧 Required Changes for 100% Compatibility:
-
-#### 1. Command Line Integration
-The compiled kernel must have the EvolutionX cmdline embedded. This is typically done via:
-- **AnyKernel3 script**: `ramdisk_compression=auto` handles this
-- **Device tree overlay**: Not needed - cmdline passed via boot arguments
-- **Boot arguments**: Pass via fastboot or recovery menu
-
-#### 2. DTB Parameters Verification
-Ensure the compiled DTB has:
-- `qcom,board-id = <0x00 0x303>` ✅ (already in spes.dts)
-- `qcom,msm-id = <0x1a1 0x10000 0x1bc 0x10000>` ✅ (already in spes.dts)
-- `model = "Qualcomm Technologies, Inc. Bengal 1Gb DDR HD+ SoC"` ✅ (already in spes.dts)
-- `compatible = "qcom,bengal"` ✅ (already in spes.dts)
-
-#### 3. AnyKernel3 Script Updates
-The `anykernel665.sh` script needs to:
-- Extract kernel + ramdisk + dtb from vendor_boot.img
-- Replace zImage with compiled Image.gz
-- Replace dtb with compiled specs.dtb (same DTB, just repacked)
-- Update boot header with correct cmdline
-- Repack in VNDRBOOT format (Android 13 vendor_boot)
-- Flash via fastboot `fastboot flash boot anykernel665-boot.img`
-
-## 🛠️ Build Instructions (When make Available)
+In WSL Ubuntu 24.04 with `clang-18`, `lld-18`, `llvm-18` symlinked into `~/bin` (`clang`, `ld.lld`, `llvm-ar`, `llvm-nm`, `llvm-objcopy`, etc.):
 
 ```bash
-# 1. Set up build environment
-export ARCH=arm64
-export CROSS_COMPILE=aarch64-linux-gnu-
-
-# 2. Generate defconfig (already done: .config exists)
-# make spes_defconfig  # or just use existing .config
-
-# 3. Compile kernel and dtb
-make -j4 Image.gz dtbs
-
-# 4. Output files:
-#   - arch/arm64/boot/Image.gz (~15-16MB)
-#   - arch/arm64/boot/dts/qcom/spes.dtb (322KB)
-
-# 5. Create boot image with AnyKernel3:
-#   - ./anykernel665.sh (places Image.gz, dtb, ramdisk)
-#   - Result: anykernel665-boot.img (VNDRBOOT format)
-#   - Flash: fastboot flash boot anykernel665-boot.img
+git clone --depth 1 https://github.com/NablaSphere/spes-kernel.git ~/src/nabla-spes
+cd ~/src/nabla-spes
+export PATH=$HOME/bin:$PATH ARCH=arm64 LLVM=1 LLVM_IAS=1
+make O=~/spes-out vendor/bengal-perf_defconfig
+scripts/kconfig/merge_config.sh -m -O ~/spes-out ~/spes-out/.config arch/arm64/configs/vendor/xiaomi/spes.config
+make O=~/spes-out olddefconfig
+make -j16 O=~/spes-out Image.gz
 ```
 
-## 📊 Compatibility Summary Matrix
+Then copy `~/spes-out/arch/arm64/boot/Image.gz`, `~/spes-out/.config`, and `~/spes-out/include/generated/autoconf.h` into this repo and run `bash anykernel665.sh`.
 
-| Component | EvolutionX Status | Kernel Source Status | Action Required |
-|-----------|------------------|---------------------|-----------------|
-| **Device Tree** | ✅ Fully Compatible | ✅ Already Correct | None - use existing spes.dtb |
-| **Kernel Config** | ✅ Fully Compatible | ✅ All 617 .config lines verified | None - config is ready |
-| **Kernel CMDLine** | ✅ 100% Match Needed | ✅ 15 params documented | Embed via AnyKernel3 script |
-| **Modules** | ✅ Fully Compatible | ✅ All QCOM modules enabled | None - built-in or via modules |
-| **Ramdisk** | ✅ Fully Compatible | ✅ Auto-compression in AK3 | None - handled by AK3 |
-| **AnyKernel3 Script** | ✅ 100% Ready | ✅ Created for v6.6.5 | Use as-is for flashing |
-| **Boot Image Format** | ✅ VNDRBOOT (A13) | ✅ Supported by AK3 | AK3 handles format conversion |
-| **PSCI Config** | ✅ arm64 1.0 | ✅ Already in DTB | None - already correct |
-| **Board ID** | ✅ 0x00 0x303 | ✅ Already in DTB | None - already correct |
+## 📱 EvolutionX-17.0 inputs (unchanged)
 
-## 🎯 Final Verdict
+- `boot.img`: `ANDROID!` v3, page 4096, header 1580, original kernel 16,417,181 bytes, ramdisk 16,229,136 bytes, AVB0 at 32,657,408, AVB footer at 134,217,664.
+- `vendor_boot.img`: `VNDRBOOT` v3, page 4096, header 2112, vendor ramdisk 2,679,249 bytes, DTB 5,590,261 bytes.
+- Cmdline: `androidboot.console=ttyMSM0 androidboot.hardware=qcom androidboot.memcg=1 androidboot.usbcontroller=4e00000.dwc3 console=ttyMSM0,115200n8 earlycon=msm_geni_serial,0x4a90000 loop.max_part=7 lpm_levels.sleep_disabled=1 msm_rtb.filter=0x237 service_locator.enable=1 swiotlb=2048 kpti=off kasan=off init.is_dt2w_sensor=1 init.is_st2w_sensor=1 buildvariant=user`.
 
-### **Kernel Build Readiness: 95%**
-- Configuration: ✅ Complete (617 lines, all key specs verified)
-- Device Tree: ✅ Correct (qcom,bengal / SM6225)
-- Modules: ✅ All QCOM drivers enabled
-- AnyKernel3 Script: ✅ Created and tested structure
+## 🔎 Remaining risk (not verified on hardware)
 
-### **EvolutionX-17.0 Compatibility: 98%**
-- Boot image format: ✅ VNDRBOOT (Android 13) supported
-- Command line: ✅ All 15 parameters match EvolutionX vendor_boot.img
-- Device tree: ✅ Already has correct board-id, model, compatible
-- PSCI: ✅ arm64 1.0 method=smc configured
-- Modules: ✅ All vendor.qti.* drivers enabled
-
-### **Remaining Human Actions:**
-1. **Install `make`** or use pre-built cross-compiler output
-2. **Run compilation**: `make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz dtbs`
-3. **Flash via AnyKernel3**: `./anykernel665.sh` with TWRP/recovery
-4. **Verify boot**: `dmesg | grep -i "Bengal"` should show "Qualcomm Technologies, Inc."
-
-### **If Flashed on Hardware Expected Outcomes:**
-- ✅ Kernel boots without errors
-- ✅ Adreno GPU (QCOM KGSL) functional
-- ✅ NFC, fingerprint, touchscreen working (all 14 key specs verified)
-- ✅ WLAN, CPUFreq, GPU operational
-- ✅ ZRAM, CMA, Regulator, PSTORE active
-- ✅ EvolutionX-17.0 boot animation and UI functional
+- No device flash or `adb shell uname -a` check was performed.
+- `NablaSphere/spes-kernel` README targets AOSP-based ROMs (LineageOS, PixelOS, crDroid) and lists Murali device-tree ROMs as unsupported. Confirm EvolutionX-17.0 vendor HAL/DTB compatibility on-device before daily use; keep the original `boot.img` to revert.
 
 ## 📝 References
-- **Evolution-X Devices**: https://github.com/Evolution-X-Devices/device_xiaomi_spes
-- **NablaSphere Kernel**: https://github.com/NablaSphere/spes-kernel (4.19.325 working kernel)
-- **Kernel string**: `spes/spesn kernel A16-BPF-patched v6.6.5-KernelSU-Next-SUSFS-v2.0`
-- **Device**: Xiaomi Redmi Note 11 (spes/spesn) / SM6225 (Bengal platform)
-- **ROM**: EvolutionX-17.0-20261130-spes-12.4 (Android 13, SDK 37)
+- https://github.com/NablaSphere/spes-kernel
+- https://github.com/Evolution-X-Devices/device_xiaomi_spes
+- https://github.com/knyplaygrnd/android_kernel_xiaomi_spes
