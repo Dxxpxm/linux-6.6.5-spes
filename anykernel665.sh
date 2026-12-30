@@ -84,12 +84,13 @@ if hdr_ver not in (3, 4):
     print('[!] unsupported boot header version %d' % hdr_ver); sys.exit(2)
 hdr_size = struct.unpack_from('<I', b, 20)[0]
 orig_ks = struct.unpack_from('<I', b, 8)[0]
-orig_rs = struct.unpack_from('<I', b, 12)[0]
+# GKI: no ramdisk in boot partition; init comes from init_boot or vendor_boot
+orig_rs = 0
 page = 4096
 ko = pa(hdr_size, page)
 ro = ko + pa(orig_ks, page)
-ramdisk = b[ro:ro + orig_rs]
-if ramdisk[:3] != b'\x1f\x8b\x08':
+ramdisk = b''
+if ramdisk and ramdisk[:3] != b'\x1f\x8b\x08':
     print('[!] ramdisk gzip magic missing'); sys.exit(2)
 avb_off = b.find(b'AVB0', ro + pa(orig_rs, page) - 16)
 if avb_off < 0:

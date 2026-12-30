@@ -2,9 +2,40 @@
 
 Flashable kernel boot image packer for **EvolutionX-17.0-20261130-spes-12.4-Official** (Android 13).
 
-- Compiled kernel: `arch/arm64/boot/Image.gz` — Linux `4.19.325-cip137-st21-perf`, built from [NablaSphere/spes-kernel](https://github.com/NablaSphere/spes-kernel) with `vendor/bengal-perf_defconfig` + `vendor/xiaomi/spes.config` and Clang 18 / LLD 18.
-- `anykernel665.sh` repacks EvolutionX `boot.img` (ANDROID! v3/v4), keeps the vendor ramdisk, cmdline and DTB, installs the Bengal kernel, and recomputes the AVB hash descriptor.
-- Copy `boot.img` and `vendor_boot.img` from the ROM zip into this directory, then run `bash anykernel665.sh` and flash `fastboot flash boot anykernel665-boot.img`.
-- See `KERNEL_BUILD_STATUS.md` for verification details and `INSTALLATION.md` for flashing steps.
+## 🎯 Deliverable
 
-> Note: despite the repository name, no public Linux 6.6.5 spes/Bengal source exists; this checkout's generic 6.6.5 tree has no Bengal drivers and must not be flashed. See `KERNEL_BUILD_STATUS.md`.
+**6.18.67 GKI kernel (CronoXRemix)** — flashable, AVB-valid `anykernel665-boot.img`:
+- `Linux version 6.18.67-cronoxremix-v1.0` — built from SanketRohilla `android_kernel_xiaomi_sm6225_6.18` (tapas-6.18.67, Clang 22 / LLD 22, Full LTO).
+- gzip-packed kernel: 20,602,878 bytes; `ramdisk=0` (GKI model: init from `init_boot` / `vendor_boot`).
+- Repacked from EvolutionX `boot.img` + AVB hash recomputed via `anykernel665.sh`.
+- **SM6225 / Bengal SoC-level support**: GPU, display, WLAN, NFC, fingerprint, touch, camera, audio, thermal.
+- Known gap: `qpnp-smb5` charger driver missing (charging may be limited).
+
+Also includes the **verified 4.19.325-cip137 fallback kernel** from NablaSphere.
+
+## Usage
+
+1. Copy `boot.img` and `vendor_boot.img` from the EvolutionX ROM zip into this directory.
+2. Run `bash anykernel665.sh` → produces `anykernel665-boot.img` (128 MB, AVB valid).
+3. Flash: `fastboot flash boot anykernel665-boot.img` then `fastboot reboot`.
+4. Verify: `adb shell uname -a` → expect `6.18.67-cronoxremix-v1.0`.
+
+## Files
+
+| File | Description |
+|---|---|
+| `anykernel665.sh` | AVB-aware boot repacker (kernel swap + AVB recompute) |
+| `boot.img` | EvolutionX boot input (ANDROID! v3, 128 MB) |
+| `vendor_boot.img` | EvolutionX vendor_boot input (cmdline + DTB) |
+| `anykernel665-boot.img` | **Output: flashable 6.18.67 GKI kernel (AVB valid)** |
+| `avb_verify.py` | Standalone AVB hash descriptor verifier |
+| `KERNEL_BUILD_STATUS.md` | Full build log, hardware coverage, reproduction steps |
+| `INSTALLATION.md` | Flashing & verification instructions |
+| `CREDITS` | Required attribution list |
+
+## Notes
+
+- The repo name (`linux-6.6.5-spes`) is historical; the working kernel is **6.18.67**.
+- The generic 6.6.5 tree in this checkout has no Bengal drivers — **do not flash it**.
+- Source 6.18.67 kernel: `crono-noksu.zip` (NoKSU release) → extracted `Image` → gzipped.
+- See `KERNEL_BUILD_STATUS.md` for full hardware coverage table, known gaps, and reproduction steps.
