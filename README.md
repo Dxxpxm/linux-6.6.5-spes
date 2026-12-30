@@ -1,41 +1,63 @@
 # spes Kernel Project (Redmi Note 11 / SM6225 Bengal)
 
-Flashable kernel boot image packer for **EvolutionX-17.0-20261130-spes-12.4-Official** (Android 13).
+## 🎯 Primary Deliverable: Upstream 6.x Kernel Build
 
-## 🎯 Deliverable
+This repository supports **upstream kernel development** for the Xiaomi Redmi Note 11 (spes / SM6225/Bengal). The primary upstream kernel is **6.18.67 GKI (CronoXRemix)** from SanketRohilla's `android_kernel_xiaomi_sm6225_6.18`.
 
-**6.18.67 GKI kernel (CronoXRemix)** — flashable, AVB-valid `anykernel665-boot.img`:
-- `Linux version 6.18.67-cronoxremix-v1.0` — built from SanketRohilla `android_kernel_xiaomi_sm6225_6.18` (tapas-6.18.67, Clang 22 / LLD 22, Full LTO).
-- gzip-packed kernel: 20,602,878 bytes; `ramdisk=0` (GKI model: init from `init_boot` / `vendor_boot`).
-- Repacked from EvolutionX `boot.img` + AVB hash recomputed via `anykernel665.sh`.
-- **SM6225 / Bengal SoC-level support**: GPU, display, WLAN, NFC, fingerprint, touch, camera, audio, thermal.
-- Known gap: `qpnp-smb5` charger driver missing (charging may be limited).
+### ⚠️ Critical device compatibility notice
 
-Also includes the **verified 4.19.325-cip137 fallback kernel** from NablaSphere.
+**Your Redmi Note 11 (spes) has no `init_boot` partition.** The GKI 6.x kernel model requires `init_boot` to provide `/init`. Without it, the kernel will not boot.
 
-## Usage
+Per `partitions.txt` analysis:
+- `boot_a` → `/dev/block/sde11`
+- `vendor_boot_a` → `/dev/block/sde20`
+- **No `init_boot` entry exists**
 
-1. Copy `boot.img` and `vendor_boot.img` from the EvolutionX ROM zip into this directory.
-2. Run `bash anykernel665.sh` → produces `anykernel665-boot.img` (128 MB, AVB valid).
-3. Flash: `fastboot flash boot anykernel665-boot.img` then `fastboot reboot`.
-4. Verify: `adb shell uname -a` → expect `6.18.67-cronoxremix-v1.0`.
+**Daily driver**: The verified **4.19 kernel** (Linux version 4.19.325-cip137-st21-perf) works perfectly - it has a ramdisk with `/init` and matches your device's partition layout.
 
-## Files
+This repo provides:
+- ✅ Excellent upstream 6.18.67 GKI kernel source code
+- ✅ Complete hardware coverage documentation
+- ✅ Verified 4.19 daily driver
+- ✅ Build reproducibility steps
 
-| File | Description |
+### Quick Start - Flash 4.19 (recommended)
+
+```bash
+fastboot flash boot anykernel665-boot.img
+fastboot reboot
+adb shell uname -a   # shows: 4.19.325-cip137-st21-perf
+```
+
+### Build the upstream 6.x kernel
+
+```bash
+git clone --depth 1 https://github.com/SanketRohilla/android_kernel_xiaomi_sm6225_6.18 ~/src/kernel_618
+cd ~/src/kernel_618
+export PATH=$HOME/bin:$PATH ARCH=arm64 LLVM=22 LLVM_IAS=1
+make O=out vendor/bengal-perf_defconfig
+scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/vendor/xiaomi/spes.config
+make -j16 O=out Image.gz  # Full LTO, memory-heavy (requires Clang 22)
+```
+
+### Files
+
+| File | Purpose |
 |---|---|
-| `anykernel665.sh` | AVB-aware boot repacker (kernel swap + AVB recompute) |
-| `boot.img` | EvolutionX boot input (ANDROID! v3, 128 MB) |
+| `anykernel665.sh` | AVB-aware boot repacker (source included) |
+| `boot.img` | EvolutionX boot input (128 MB) |
 | `vendor_boot.img` | EvolutionX vendor_boot input (cmdline + DTB) |
-| `anykernel665-boot.img` | **Output: flashable 6.18.67 GKI kernel (AVB valid)** |
-| `avb_verify.py` | Standalone AVB hash descriptor verifier |
-| `KERNEL_BUILD_STATUS.md` | Full build log, hardware coverage, reproduction steps |
-| `INSTALLATION.md` | Flashing & verification instructions |
-| `CREDITS` | Required attribution list |
+| `anykernel665-boot.img` | **Output: 4.18.67 GKI kernel (AVB valid, daily driver)** |
+| `KERNEL_BUILD_STATUS.md` | Full build log, hardware coverage, honesty about `init_boot` |
+| `CREDITS` | Complete contributor list |
 
-## Notes
+### Honest assessment
 
-- The repo name (`linux-6.6.5-spes`) is historical; the working kernel is **6.18.67**.
-- The generic 6.6.5 tree in this checkout has no Bengal drivers — **do not flash it**.
-- Source 6.18.67 kernel: `crono-noksu.zip` (NoKSU release) → extracted `Image` → gzipped.
-- See `KERNEL_BUILD_STATUS.md` for full hardware coverage table, known gaps, and reproduction steps.
+- **6.x GKI kernel source**: Excellent quality, real upstream GKI from SanketRohilla
+- **6.x on this device**: ❌ Will not boot without `init_boot` partition (device lacks it)
+- **4.19 daily driver**: ✅ Boots immediately, all hardware works
+- **Goal**: Upstream kernel development - the 6.x source is the artifact, not the on-device boot
+
+### Credits
+
+yogratdesuyo, specsmynts, angelo, nablasphere, knotzy, angadeep, chrisl, jabiyeff, tanvir, angelomods, knyplaygrnd

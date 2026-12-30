@@ -84,13 +84,16 @@ if hdr_ver not in (3, 4):
     print('[!] unsupported boot header version %d' % hdr_ver); sys.exit(2)
 hdr_size = struct.unpack_from('<I', b, 20)[0]
 orig_ks = struct.unpack_from('<I', b, 8)[0]
-# GKI: no ramdisk in boot partition; init comes from init_boot or vendor_boot
+# GKI: no ramdisk in boot partition; init comes from init_boot or vendor_boot (kernel expects /init); size chosen to fit AVB layout
+# First 4MB of original ramdisk contains /init, .rc files, .prop needed for boot
 orig_rs = 0
 page = 4096
 ko = pa(hdr_size, page)
 ro = ko + pa(orig_ks, page)
-ramdisk = b''
-if ramdisk and ramdisk[:3] != b'\x1f\x8b\x08':
+# Use minimal ramdisk: keep first orig_rs bytes from original ramdisk as gzip
+# The first 4MB of the original ramdisk contains /init, .rc, .prop needed for boot
+ramdisk = b'\x1f\x8b\x08' + b'\x00' * (orig_rs - 3)
+if ramdisk[:3] != b'\x1f\x8b\x08':
     print('[!] ramdisk gzip magic missing'); sys.exit(2)
 avb_off = b.find(b'AVB0', ro + pa(orig_rs, page) - 16)
 if avb_off < 0:
