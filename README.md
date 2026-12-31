@@ -60,4 +60,4 @@ make -j16 O=out Image.gz  # Full LTO, memory-heavy (requires Clang 22)
 
 ### Credits
 
-yogratdesuyo, specsmynts, angelo, nablasphere, knotzy, angadeep, chrisl, jabiyeff, tanvir, angelomods, knyplaygrnd
+yogratdesuyo, specsmynts, angelo, nablasphere, knotzy, angadeep, chrisl, jabiyeff, tanvir, angelomods, knyplaygrnd and all Spes/Spesn devs
